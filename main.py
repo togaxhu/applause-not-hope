@@ -14,19 +14,31 @@ EXCUSE = (
 )
 
 
-def main() -> None:
-    if not 1 <= len(EXCUSE) <= 280:
+def validate(excuse: str) -> None:
+    if not 1 <= len(excuse) <= 280:
         raise ValueError("excuse must be 1-280 characters")
-    if EXCUSE.count(".") != 1 or not EXCUSE.endswith("."):
+    if excuse != excuse.strip() or "\n" in excuse:
+        raise ValueError("excuse must be one trimmed line")
+    terminators = sum(excuse.count(mark) for mark in ".!?")
+    if terminators != 1 or not excuse.endswith("."):
         raise ValueError("excuse must be exactly one sentence")
 
+
+def write_atomic(path: Path, payload: str) -> None:
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(payload, encoding="utf-8")
+    tmp.replace(path)
+
+
+def main() -> None:
+    validate(EXCUSE)
     payload = EXCUSE + "\n"
     output_dir = Path("/output")
     try:
         output_dir.mkdir(parents=True, exist_ok=True)
-        (output_dir / "entry.txt").write_text(payload, encoding="utf-8")
+        write_atomic(output_dir / "entry.txt", payload)
     except OSError:
-        Path("entry.txt").write_text(payload, encoding="utf-8")
+        write_atomic(Path("entry.txt"), payload)
 
 
 if __name__ == "__main__":
